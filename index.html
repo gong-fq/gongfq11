@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grammar Guru - AI英语语法导师</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .container { width: 100%; max-width: 900px; height: 90vh; background: white; border-radius: 24px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15); overflow: hidden; display: flex; flex-direction: column; }
+        .header { background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%); color: white; padding: 24px 30px; text-align: center; flex-shrink: 0; }
+        .header h1 { font-size: 2.2rem; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .header h1 i { color: #FFD43B; }
+        .header p { opacity: 0.9; font-size: 1.1rem; }
+        .chat-container { flex: 1; overflow-y: auto; padding: 30px; display: flex; flex-direction: column; gap: 25px; }
+        .message { display: flex; max-width: 85%; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .user-message { align-self: flex-end; flex-direction: row-reverse; }
+        .message-content { padding: 18px 24px; border-radius: 22px; line-height: 1.6; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .user-message .message-content { background: linear-gradient(90deg, #4776E6, #8E54E9); color: white; border-bottom-right-radius: 6px; }
+        .ai-message .message-content { background: #f0f4f9; color: #333; border-bottom-left-radius: 6px; border: 1px solid #e1e8f0; }
+        .message-icon { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0; margin: 0 15px; box-shadow: 0 6px 10px rgba(0,0,0,0.1); }
+        .user-message .message-icon { background: linear-gradient(90deg, #8E54E9, #4776E6); color: white; }
+        .ai-message .message-icon { background: linear-gradient(90deg, #FF9966, #FF5E62); color: white; }
+        .input-container { padding: 25px 30px; border-top: 1px solid #eaeaea; background: #fff; display: flex; gap: 15px; flex-shrink: 0; }
+        #userInput { flex: 1; padding: 18px 24px; border: 2px solid #e1e8f0; border-radius: 50px; font-size: 1.1rem; outline: none; transition: all 0.3s; }
+        #userInput:focus { border-color: #4b6cb7; box-shadow: 0 0 0 3px rgba(75, 108, 183, 0.2); }
+        .button-group { display: flex; gap: 10px; }
+        .action-button { background: linear-gradient(90deg, #4b6cb7, #182848); color: white; border: none; border-radius: 50%; width: 60px; height: 60px; font-size: 1.8rem; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; }
+        #voiceButton { background: linear-gradient(90deg, #FF9966, #FF5E62); }
+        #ttsButton { background: linear-gradient(90deg, #36D1DC, #5B86E5); }
+        #ttsButton.speaking { background: linear-gradient(90deg, #5B86E5, #36D1DC); animation: ttsPulse 1.5s infinite; }
+        @keyframes ttsPulse { 0% { box-shadow: 0 0 0 0 rgba(91, 134, 229, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(91, 134, 229, 0); } 100% { box-shadow: 0 0 0 0 rgba(91, 134, 229, 0); } }
+        .typing-indicator { display: none; padding: 15px 25px; background: #f0f4f9; border-radius: 22px; align-self: flex-start; margin-bottom: 10px; border: 1px solid #e1e8f0; }
+        .typing-dots { display: flex; gap: 8px; }
+        .typing-dots span { width: 10px; height: 10px; background: #8E54E9; border-radius: 50%; animation: bounce 1.5s infinite ease-in-out; }
+        @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-graduation-cap"></i> Grammar Guru - AI英语语法导师</h1>
+            <p>我是您的AI语法助教,很高兴为您服务!请随时问我任何英语语法问题。</p>
+        </div>
+        <div class="chat-container" id="chatContainer">
+            <div class="message ai-message">
+                <div class="message-icon"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <p>Hello there! 您好!我是您的AI语法导师,由<strong>龚凤乾教授</strong>设计。我很乐意陪您一起探索英语语法的奥秘!我会尽力为您提供深入、准确且生动的解答,让我们开始吧!✨</p>
+                </div>
+            </div>
+        </div>
+        <div class="typing-indicator" id="typingIndicator"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+        <div class="input-container">
+            <input type="text" id="userInput" placeholder="问问我语法问题,比如'虚拟语气'或'定语从句'..." autocomplete="off">
+            <div class="button-group">
+                <button class="action-button" id="voiceButton" title="语音输入"><i class="fas fa-microphone"></i></button>
+                <button class="action-button" id="sendButton" title="发送消息"><i class="fas fa-paper-plane"></i></button>
+                <button class="action-button" id="ttsButton" title="朗读最后一条回复"><i class="fas fa-volume-up"></i></button>
+            </div>
+        </div>
+    </div>
+
+<script>
+const chatContainer = document.getElementById('chatContainer');
+const userInput = document.getElementById('userInput');
+const sendButton = document.getElementById('sendButton');
+const ttsButton = document.getElementById('ttsButton');
+const typingIndicator = document.getElementById('typingIndicator');
+
+let isSpeaking = false;
+
+// ================= 核心:标点符号与自然停顿逻辑 =================
+
+function speakText(text) {
+    if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        isSpeaking = false;
+        ttsButton.classList.remove('speaking');
+        return;
+    }
+
+    // 清洗所有符号和emojis,只保留纯文本和自然停顿
+    let cleanText = text.replace(/<[^>]*>/g, ' ')  // 移除HTML标签
+                        .replace(/[\#\*\_`\-\+\/\\\[\]\(\)\=\>]/g, ' ')  // 移除Markdown符号
+                        .replace(/[\u{1F300}-\u{1F9FF}]/gu, '')  // 移除emojis
+                        .replace(/[。!?;,、:""''（）【】《》…—·]/g, '')  // 移除中文标点
+                        .replace(/[.!?,;:'"()\[\]{}]/g, '')  // 移除英文标点
+                        .replace(/\s+/g, ' ')  // 合并多余空格
+                        .trim();
+
+    if (!cleanText) return;
+
+    // 按句子分割(使用原文的句子边界)
+    const sentences = text.split(/[。!?！？\n]+/).filter(s => {
+        const cleaned = s.replace(/<[^>]*>/g, '')
+                         .replace(/[\#\*\_`\-\+\/\\\[\]\(\)\=\>]/g, '')
+                         .replace(/[\u{1F300}-\u{1F9FF}]/gu, '')
+                         .replace(/[,、:""''（）【】《》…—·.;:'"()\[\]{}]/g, '')
+                         .trim();
+        return cleaned.length > 0;
+    });
+
+    if (sentences.length === 0) return;
+
+    isSpeaking = true;
+    ttsButton.classList.add('speaking');
+    let sentenceIndex = 0;
+
+    function playSentence() {
+        if (sentenceIndex >= sentences.length || !isSpeaking) {
+            isSpeaking = false;
+            ttsButton.classList.remove('speaking');
+            return;
+        }
+
+        let rawSentence = sentences[sentenceIndex];
+        // 清理当前句子
+        let cleanSentence = rawSentence.replace(/<[^>]*>/g, ' ')
+                                      .replace(/[\#\*\_`\-\+\/\\\[\]\(\)\=\>]/g, ' ')
+                                      .replace(/[\u{1F300}-\u{1F9FF}]/gu, '')
+                                      .replace(/[,、:""''（）【】《》…—·.;:'"()\[\]{}]/g, '')
+                                      .replace(/\s+/g, ' ')
+                                      .trim();
+
+        if (cleanSentence) {
+            const utterance = new SpeechSynthesisUtterance(cleanSentence);
+            utterance.lang = /[\u4e00-\u9fa5]/.test(cleanSentence) ? 'zh-CN' : 'en-US';
+            utterance.rate = 1.0;
+
+            utterance.onend = () => {
+                sentenceIndex++;
+                playSentence();
+            };
+            window.speechSynthesis.speak(utterance);
+        } else {
+            sentenceIndex++;
+            playSentence();
+        }
+    }
+    playSentence();
+}
+
+// ================= 核心:使用Netlify无服务器函数调用DeepSeek =================
+
+async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    addMessage(text, 'user');
+    userInput.value = '';
+    typingIndicator.style.display = 'block';
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+
+    try {
+        const response = await fetch('/.netlify/functions/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message: text
+            })
+        });
+
+        const data = await response.json();
+        
+        if (data.error) {
+            throw new Error(data.error);
+        }
+        
+        const aiText = data.response;
+        typingIndicator.style.display = 'none';
+        addMessage(aiText, 'ai');
+        
+    } catch (error) {
+        typingIndicator.style.display = 'none';
+        console.error(error);
+        addMessage('抱歉,发生了错误。请稍后再试。', 'ai');
+    }
+}
+
+function addMessage(text, sender) {
+    const div = document.createElement('div');
+    div.className = `message ${sender}-message`;
+    // 渲染Markdown加粗和换行
+    const formattedText = text.replace(/\n/g, '<br>')
+                             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                             .replace(/\*(.*?)\*/g, '<em>$1</em>');
+                             
+    div.innerHTML = `
+        <div class="message-icon"><i class="fas fa-${sender==='user'?'user':'robot'}"></i></div>
+        <div class="message-content">${formattedText}</div>
+    `;
+    chatContainer.appendChild(div);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+// 基础绑定保持不变
+sendButton.onclick = sendMessage;
+userInput.onkeypress = (e) => { if(e.key === 'Enter') sendMessage(); };
+ttsButton.onclick = () => {
+    const aiMsgs = document.querySelectorAll('.ai-message .message-content');
+    if (aiMsgs.length > 0) speakText(aiMsgs[aiMsgs.length-1].innerText);
+};
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognition) {
+    const rec = new SpeechRecognition();
+    rec.onresult = (e) => { userInput.value = e.results[0][0].transcript; sendMessage(); };
+    document.getElementById('voiceButton').onclick = () => rec.start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "grammar-guru-netlify",
+  "version": "1.0.0",
+  "description": "AI English Grammar Tutor powered by DeepSeek",
+  "main": "index.html",
+  "scripts": {
+    "dev": "netlify dev",
+    "build": "echo 'No build step required'"
+  },
+  "keywords": [
+    "grammar",
+    "english",
+    "ai",
+    "deepseek",
+    "tutor"
+  ],
+  "author": "Professor Gong Fengqian",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "netlify-cli": "^17.0.0"
+  }
+}
